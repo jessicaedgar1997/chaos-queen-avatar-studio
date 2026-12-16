@@ -25,7 +25,7 @@ main{max-width:1200px;margin:28px auto;padding:0 18px 50px;display:grid;grid-tem
 <aside class="panel">
 <div class="section"><div class="panelhead"><h2>✨ Expressions</h2><span class="muted">Choose a mood</span></div><div class="choices" id="emotions">
 <button class="emotion active" data-mood="Normal">😐<br>Normal</button><button class="emotion" data-mood="Happy">😊<br>Happy</button><button class="emotion" data-mood="Sad">🥺<br>Sad</button><button class="emotion" data-mood="Excited">🤩<br>Excited</button><button class="emotion" data-mood="Mad">😠<br>Mad</button><button class="emotion" data-mood="Extremely Mad">🤬<br>Extremely mad</button><button class="emotion" data-mood="Disbelief">🤦‍♀️<br>Disbelief</button></div>
-<div class="notice">Disbelief is included as a new gesture goal: she will raise a hand to her face and shake her head. Real face changes and gestures need the animation engine and a rig; these buttons do not fake those movements.</div></div>
+<div class="notice" id="expressionHelp">Choose a mood to change your portrait. The available moods are approximations; hand gestures are not supported by this photo-animation engine.</div></div>
 <div class="section"><h2>🎙️ Movement & microphone</h2><div class="micbox" style="margin-top:12px"><div class="row" style="margin:0"><div><strong>Microphone voice detection</strong><div class="muted" id="micStatus">Not connected</div></div><button class="primary small" id="micButton">Enable mic</button></div><div class="meter"><i id="meterFill"></i></div><div class="note">This tests your microphone and shows when your voice is detected. It does not animate the photo yet.</div></div>
 <div class="row"><label>Natural blinking</label><span class="status"><i class="dot"></i> Engine needed</span></div>
 <div class="row"><label>Subtle chest breathing</label><span class="status"><i class="dot"></i> Rig needed</span></div><div class="row"><label>Arms and hands</label><span class="status"><i class="dot"></i> Full upper-body avatar artwork + rig needed</span></div><div class="row"><label>Disbelief gesture</label><span class="status"><i class="dot"></i> Hand to face + head shake · pending</span></div>
@@ -41,34 +41,43 @@ input.addEventListener('change',()=>{const f=input.files&&input.files[0];if(!f)r
 document.getElementById('removePhoto').onclick=()=>{localStorage.removeItem('cq-avatar-photo');if(photoUrl&&photoUrl.startsWith('blob:'))URL.revokeObjectURL(photoUrl);photoUrl=null;img.removeAttribute('src');img.style.display='none';document.getElementById('portraitWrap').style.display='none';empty.style.display='block';status.textContent='Waiting for your photo';input.value='';};
 try{const saved=localStorage.getItem('cq-avatar-photo');if(saved)showPhoto(saved)}catch(e){}
 const cqMoodMap={'Normal':'neutral','Happy':'happy','Sad':'thoughtful','Excited':'cheeky','Mad':'grumpy','Extremely Mad':'grumpy','Disbelief':'curious'};
-let cqSelectedMood='Normal';
+let cqSelectedMood='Normal',cqExpressionGallery=null,cqExpressionStarted=false;
 function chooseMood(button){
   cqSelectedMood=button.dataset.mood;
   document.querySelectorAll('.emotion').forEach(x=>x.classList.toggle('active',x===button));
-  if(window.cqExpressionGallery){
-    const intensity=cqSelectedMood==='Extremely Mad'?1:(cqSelectedMood==='Mad'?0.9:0.82);
-    window.cqExpressionGallery.setOptions({mood:cqMoodMap[cqSelectedMood]||'neutral',intensity});
-    status.textContent='Expression: '+cqSelectedMood;
+  if(cqExpressionGallery){
+    cqExpressionGallery.setOptions({mood:cqMoodMap[cqSelectedMood]||'neutral',intensity:0.9});
+    status.textContent='Mood selected: '+cqSelectedMood;
   }else{
-    status.textContent=photoUrl?'Preparing expression engine…':'Choose a photo to use expressions';
+    status.textContent=photoUrl?'Loading expression engine…':'Upload your photo first';
   }
 }
 document.querySelectorAll('.emotion').forEach(b=>b.addEventListener('click',()=>chooseMood(b)));
-window.addEventListener('load',async()=>{
+function startExpressionEngine(){
+  if(cqExpressionStarted||!img.complete||!img.naturalWidth)return;
+  cqExpressionStarted=true;
   try{
-    if(!window.WirefaceImages||!window.WirefaceImages.animateImages)throw new Error('Expression engine did not load');
-    window.cqExpressionGallery=await window.WirefaceImages.animateImages({
+    if(!window.WirefaceImages||typeof window.WirefaceImages.animateImages!=='function')throw new Error('Animation library did not load');
+    cqExpressionGallery=window.WirefaceImages.animateImages({
       selector:'#portrait',
       mood:cqMoodMap[cqSelectedMood],
-      intensity:0.82,
+      intensity:0.9,
+      minSize:32,
       observe:true,
-      onReady:()=>{status.textContent='Expressions ready · '+cqSelectedMood;},
-      onSkip:({reason})=>{status.textContent='This photo could not be animated: '+reason;},
-      onError:({error})=>{status.textContent='Expression engine error: '+(error?.message||'please refresh');}
+      onReady:({faces}={})=>{status.textContent='Expressions active · '+cqSelectedMood+(faces?' · '+faces+' face(s)':'');},
+      onSkip:({reason}={})=>{status.textContent='Photo not detected: '+(reason||'face could not be found');cqExpressionStarted=false;},
+      onError:({error}={})=>{status.textContent='Animation error: '+(error?.message||'refresh the page');cqExpressionStarted=false;}
     });
-    if(img.complete&&img.naturalWidth)window.cqExpressionGallery.refresh({retry:true});
-  }catch(e){status.textContent='Expression engine could not load. Check your connection and refresh.';}
-});
+    status.textContent='Detecting face for expressions…';
+    cqExpressionGallery.refresh({retry:true});
+  }catch(e){
+    status.textContent='Expression engine unavailable: '+(e.message||'refresh the page');
+    cqExpressionStarted=false;
+  }
+}
+img.addEventListener('load',startExpressionEngine);
+document.addEventListener('DOMContentLoaded',()=>{if(img.complete&&img.naturalWidth)startExpressionEngine();});
+window.addEventListener('load',()=>{if(img.complete&&img.naturalWidth)startExpressionEngine();});
 try{localStorage.removeItem('cq-avatar-look')}catch(e){}
 document.getElementById('obsMode').onclick=()=>{document.getElementById('stage').classList.toggle('obs');document.querySelector('header').style.display=document.getElementById('stage').classList.contains('obs')?'none':'';document.querySelector('main').style.display=document.getElementById('stage').classList.contains('obs')?'block':'grid';document.querySelector('aside').style.display=document.getElementById('stage').classList.contains('obs')?'none':'';};
 document.getElementById('copyUrl').onclick=async()=>{const u=location.href.split('?')[0]+'?obs=1';try{await navigator.clipboard.writeText(u);document.getElementById('copyStatus').textContent='Copied: '+u}catch(e){document.getElementById('copyStatus').textContent=u}};
