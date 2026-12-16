@@ -163,24 +163,32 @@ function draw(){
     }
     ctx.restore();
    }
-  }  // Subtle facial cues follow detected landmarks and change only after a mood click.
+  }  // Stronger mood cues, anchored to the detected facial landmarks.
   if(cqMood!=='Normal'){
    const mood=cqMood;
-   const line=(a,b,curve,color,width)=>{ctx.beginPath();ctx.moveTo(a.x*canvas.width,a.y*canvas.height);ctx.quadraticCurveTo(curve.x*canvas.width,curve.y*canvas.height,b.x*canvas.width,b.y*canvas.height);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke();};
+   const px=p=>({x:p.x*canvas.width,y:p.y*canvas.height});
+   const curve=(a,b,control,color,width)=>{ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(control.x,control.y,b.x,b.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke();};
+   const P=i=>points[i]?px(points[i]):null;
+   const bl=P(70),bli=P(105),br=P(300),bri=P(334),ml=P(61),mr=P(291),mt=P(13),mb=P(14);
    ctx.save();
-   const bl=points[70],bli=points[105],br=points[300],bri=points[334];
-   const shift=(mood==='Sad'||mood==='Disbelief')?-.009:(mood==='Mad'||mood==='Extremely Mad')?.009:(mood==='Excited')?-.004:0;
+   const shift=(mood==='Sad'||mood==='Disbelief')?-canvas.height*.018:(mood==='Mad'||mood==='Extremely Mad')?canvas.height*.022:(mood==='Excited')?-canvas.height*.012:0;
    if(bl&&bli&&br&&bri){
-    line(bl,bli,{x:(bl.x+bli.x)/2,y:(bl.y+bli.y)/2+shift},'rgba(48,28,34,.52)',Math.max(1.2,canvas.width*.0018));
-    line(br,bri,{x:(br.x+bri.x)/2,y:(br.y+bri.y)/2+shift},'rgba(48,28,34,.52)',Math.max(1.2,canvas.width*.0018));
+    curve(bl,bli,{x:(bl.x+bli.x)/2,y:(bl.y+bli.y)/2+shift},'rgba(40,20,28,.92)',Math.max(3,canvas.width*.004));
+    curve(br,bri,{x:(br.x+bri.x)/2,y:(br.y+bri.y)/2+shift},'rgba(40,20,28,.92)',Math.max(3,canvas.width*.004));
    }
-   const ml=points[61],mr=points[291],mt=points[13],mb=points[14];
    if(ml&&mr&&mt&&mb){
-    let curveY=(mt.y+mb.y)/2;
-    if(mood==='Happy'||mood==='Excited')curveY+=.012;
-    else if(mood==='Sad'||mood==='Disbelief')curveY-=.009;
-    else if(mood==='Mad'||mood==='Extremely Mad')curveY-=.003;
-    line(ml,mr,{x:(ml.x+mr.x)/2,y:curveY},'rgba(92,35,54,.68)',Math.max(1.3,canvas.width*.0022));
+    const midX=(ml.x+mr.x)/2,midY=(mt.y+mb.y)/2;
+    let y=midY;
+    if(mood==='Happy')y+=canvas.height*.045;
+    if(mood==='Excited')y+=canvas.height*.06;
+    if(mood==='Sad')y-=canvas.height*.035;
+    if(mood==='Mad')y-=canvas.height*.018;
+    if(mood==='Extremely Mad')y-=canvas.height*.03;
+    if(mood==='Disbelief')y-=canvas.height*.045;
+    curve(ml,mr,{x:midX,y},'rgba(82,25,43,.96)',Math.max(3,canvas.width*.0045));
+   }
+   if(mood==='Happy'||mood==='Excited'){
+    for(const i of [50,280]){const q=P(i);if(q){ctx.beginPath();ctx.ellipse(q.x,q.y,canvas.width*.018,canvas.height*.009,0,0,Math.PI*2);ctx.fillStyle='rgba(255,92,139,.25)';ctx.fill();}}
    }
    ctx.restore();
   }
