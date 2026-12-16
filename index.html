@@ -25,9 +25,9 @@ main{max-width:1200px;margin:28px auto;padding:0 18px 50px;display:grid;grid-tem
 <aside class="panel">
 <div class="section"><div class="panelhead"><h2>✨ Expressions</h2><span class="muted">Choose a mood</span></div><div class="choices" id="emotions">
 <button class="emotion active" data-mood="Normal">😐<br>Normal</button><button class="emotion" data-mood="Happy">😊<br>Happy</button><button class="emotion" data-mood="Sad">🥺<br>Sad</button><button class="emotion" data-mood="Excited">🤩<br>Excited</button><button class="emotion" data-mood="Mad">😠<br>Mad</button><button class="emotion" data-mood="Extremely Mad">🤬<br>Extremely mad</button><button class="emotion" data-mood="Disbelief">🤦‍♀️<br>Disbelief</button></div>
-<div class="notice" id="expressionHelp">Choose a mood to set the portrait's expression. Gentle automatic blinking is enabled; eye tracking, wandering glances and hover reactions are disabled. Moods are approximate, and the photo engine may still add subtle timed facial motions.</div></div>
+<div class="notice" id="expressionHelp">Testing gentle automatic blinking on your photo. Eye tracking, wandering glances and hover reactions are turned off to keep the eyes steadier. Choose a mood to change the expression.</div></div>
 <div class="section"><h2>🎙️ Movement & microphone</h2><div class="micbox" style="margin-top:12px"><div class="row" style="margin:0"><div><strong>Microphone voice detection</strong><div class="muted" id="micStatus">Not connected</div></div><button class="primary small" id="micButton">Enable mic</button></div><div class="meter"><i id="meterFill"></i></div><div class="note">This tests your microphone and shows when your voice is detected. It does not animate the photo yet.</div></div>
-<div class="row"><label>Natural blinking</label><span class="status"><i class="dot"></i> Engine needed</span></div>
+<div class="row"><label>Natural blinking</label><span class="status" id="blinkStatus"><i class="dot"></i> Waiting for photo</span></div>
 <div class="row"><label>Subtle chest breathing</label><span class="status"><i class="dot"></i> Rig needed</span></div><div class="row"><label>Arms and hands</label><span class="status"><i class="dot"></i> Full upper-body avatar artwork + rig needed</span></div><div class="row"><label>Disbelief gesture</label><span class="status"><i class="dot"></i> Hand to face + head shake · pending</span></div>
 <div class="row"><label for="sensitivity">Voice sensitivity</label><input id="sensitivity" type="range" min="1" max="100" value="35"></div></div>
 <div class="section"><h2>🖥️ OBS setup</h2><p class="muted">Once this site is published, add its website address in OBS as a Browser Source. We’ll add a clean transparent avatar-only view for streaming.</p><button class="blue small" id="copyUrl">Copy OBS page address</button><div class="note" id="copyStatus">OBS-only mode is available as a preview layout; live animation comes after engine integration.</div></div>
@@ -46,7 +46,7 @@ function chooseMood(button){
   cqSelectedMood=button.dataset.mood;
   document.querySelectorAll('.emotion').forEach(x=>x.classList.toggle('active',x===button));
   if(cqExpressionGallery){
-    cqExpressionGallery.setOptions({mood:cqMoodMap[cqSelectedMood],intensity:0.62,eyeTracking:false,eyeMovement:false,hoverExpressions:false});
+    cqExpressionGallery.setOptions({mood:cqMoodMap[cqSelectedMood],intensity:0.38,speed:0.75,eyeTracking:false,eyeMovement:false,hoverExpressions:false,maxFacesPerImage:1,maxActive:1,fps:24});
     status.textContent='Selected mood: '+cqSelectedMood;
   }else{
     status.textContent=photoUrl?'Loading expression engine…':'Upload your photo first';
@@ -60,15 +60,19 @@ function startExpressionEngine(){
     cqExpressionGallery=window.WirefaceImages.animateImages({
       selector:'#portrait',
       mood:cqMoodMap[cqSelectedMood],
-      intensity:0.62,
+      intensity:0.38,
+      speed:0.75,
       eyeTracking:false,
       eyeMovement:false,
       hoverExpressions:false,
+      maxFacesPerImage:1,
+      maxActive:1,
+      fps:24,
       minSize:32,
       observe:true,
-      onReady:()=>{status.textContent='Gentle blinking and '+cqSelectedMood+' mood active';},
-      onSkip:({reason}={})=>{status.textContent='Photo not detected: '+(reason||'face could not be found');cqExpressionStarted=false;},
-      onError:({error}={})=>{status.textContent='Animation error: '+(error?.message||'please refresh');cqExpressionStarted=false;}
+      onReady:()=>{status.textContent='Photo animation ready · '+cqSelectedMood;document.getElementById('blinkStatus').innerHTML='<i class="dot" style="background:#55d69e"></i> Testing gentle blinks';},
+      onSkip:({reason}={})=>{status.textContent='Photo not detected: '+(reason||'face could not be found');document.getElementById('blinkStatus').innerHTML='<i class="dot"></i> Face not detected';cqExpressionStarted=false;},
+      onError:({error}={})=>{status.textContent='Animation error: '+(error?.message||'please refresh');document.getElementById('blinkStatus').innerHTML='<i class="dot"></i> Could not start';cqExpressionStarted=false;}
     });
     status.textContent='Detecting face for gentle expressions…';
     cqExpressionGallery.refresh({retry:true});
