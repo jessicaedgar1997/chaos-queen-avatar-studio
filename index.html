@@ -127,19 +127,20 @@ function draw(){
     ctx.lineWidth=Math.max(1.2,canvas.width*.0018);
     ctx.lineCap='round';
     ctx.stroke();
-    // Re-draw a small lash fringe attached to the closing lid so the lashes move with it.
-    ctx.globalAlpha=Math.min(.9,closing*.9);
-    const lashCount=7;
+    // Lashes hinge with the lid: they sweep down as the eye closes.
+    ctx.globalAlpha=Math.min(.92,closing*.92);
+    const lashCount=9;
     for(let k=0;k<lashCount;k++){
       const t=(k+.5)/lashCount;
       const bx=lx+(rx-lx)*t;
       const by=cy+eyeH*.1*Math.sin(Math.PI*t);
-      const tilt=(t-.5)*eyeH*.34;
+      const fan=(t-.5)*eyeH*.48;
+      const sweep=eyeH*(.04+closing*.24);
       ctx.beginPath();
       ctx.moveTo(bx,by);
-      ctx.quadraticCurveTo(bx+tilt*.35,by-eyeH*.11,bx+tilt,by-eyeH*.22);
-      ctx.strokeStyle='rgba(35,24,30,.82)';
-      ctx.lineWidth=Math.max(1,canvas.width*.00125);
+      ctx.quadraticCurveTo(bx+fan*.32,by+sweep*.45,bx+fan,by+sweep);
+      ctx.strokeStyle='rgba(35,24,30,.86)';
+      ctx.lineWidth=Math.max(1,canvas.width*.00135);
       ctx.lineCap='round';
       ctx.stroke();
     }
