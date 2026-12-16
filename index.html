@@ -12,7 +12,7 @@ main{max-width:1200px;margin:28px auto;padding:0 18px 50px;display:grid;grid-tem
 .stage{flex:1;min-height:390px;border-radius:14px;border:1px dashed #63536f;background:radial-gradient(ellipse,#292036,#100e18);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}.stage img{max-width:100%;max-height:460px;object-fit:contain;display:none}
 .portraitWrap{display:none;position:relative;max-width:100%;max-height:460px;line-height:0}.portraitWrap img{display:block;max-width:100%;max-height:460px;object-fit:contain;opacity:0}.portraitWrap #photoFaceCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 /* Gentle photo-mode breathing; subtle whole-portrait motion, not rigged chest deformation. */
-.portraitWrap.photo-breathing{animation:cqPhotoBreath 4.2s ease-in-out infinite;transform-origin:50% 78%}@keyframes cqPhotoBreath{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-1.5px) scale(1.006,1.009)}}
+.portraitWrap.photo-breathing{animation:none;transform:none}@keyframes cqPhotoBreath{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-1.5px) scale(1.006,1.009)}}
 @media(prefers-reduced-motion:reduce){.portraitWrap.photo-breathing{animation:none}}.stage.obs .portraitWrap,.stage.obs .portraitWrap img{max-height:100vh}.empty{text-align:center;color:var(--muted);padding:25px}.empty .emoji{font-size:48px;display:block;margin-bottom:12px}.stage.obs{border:0;background:transparent;min-height:100vh}.stage.obs img{max-height:100vh}.stage.obs .empty{display:none}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}button,.upload{border:0;border-radius:10px;padding:10px 14px;background:#30283d;color:#fff;font-weight:650;cursor:pointer;font:inherit}button:hover,.upload:hover{filter:brightness(1.18)}.primary{background:linear-gradient(100deg,#ed4194,#8e61ee)}.blue{background:#173d55;border:1px solid #347ca3}.small{font-size:12px;padding:7px 10px}.section{padding:0 0 19px;margin:0 0 19px;border-bottom:1px solid var(--line)}.section:last-child{border:0;margin:0;padding:0}.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.emotion{border:1px solid #40384d;background:#242031;padding:11px 6px;text-align:center;border-radius:11px;font-size:13px}.emotion.active{border-color:var(--pink);background:#57213f}.status{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#f7c8df}.dot{width:7px;height:7px;border-radius:50%;background:#e4a64e}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}.row label{font-size:14px}.row input[type=range]{width:48%;accent-color:var(--pink)}.micbox{background:#14111c;border:1px solid var(--line);padding:14px;border-radius:12px}.meter{height:8px;background:#393244;border-radius:9px;overflow:hidden;margin-top:12px}.meter i{display:block;width:0;height:100%;background:linear-gradient(90deg,var(--blue),var(--pink));transition:width .08s}.note{font-size:12px;color:var(--muted);margin-top:10px}.notice{background:#292235;border-left:3px solid var(--blue);padding:11px 13px;border-radius:8px;color:#d5d0df;font-size:12px;margin-top:14px}.foot{color:#8f879b;text-align:center;font-size:12px;padding:0 18px 25px}
 @media(max-width:850px){main{grid-template-columns:1fr}.preview{min-height:450px}.stage{min-height:330px}} 
@@ -86,6 +86,22 @@ function draw(){
  ctx.clearRect(0,0,canvas.width,canvas.height);
  ctx.drawImage(photo,0,0,canvas.width,canvas.height);
  if(points){
+  // Keep the head still; apply a tiny inhale lift only to the torso below the chin.
+  const chinY=points[152]?.y*canvas.height;
+  const faceTop=Math.min(...[10,151,9].map(i=>points[i]?.y*canvas.height||chinY));
+  const faceHeight=Math.max(1,chinY-faceTop);
+  const chestStart=Math.min(canvas.height-1,chinY+faceHeight*.22);
+  const inhale=(1-Math.cos((now/4200)*Math.PI*2))/2;
+  const chestLift=inhale*canvas.height*.0025;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0,chestStart,canvas.width,canvas.height-chestStart);
+  ctx.clip();
+  ctx.translate(0,chestStart-chestLift);
+  ctx.scale(1,1.006);
+  ctx.translate(0,-chestStart);
+  ctx.drawImage(photo,0,0,canvas.width,canvas.height);
+  ctx.restore();
   if(closing>0){
    for(const ids of eyeSets){
     const p=ids.map(i=>points[i]);
