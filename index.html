@@ -33,7 +33,7 @@ main{max-width:1200px;margin:28px auto;padding:0 18px 50px;display:grid;grid-tem
 <div class="notice" id="expressionHelp">Photo mode keeps the portrait still. For real 3D expressions, load a rigged VRM avatar with facial expression controls.</div></div>
 <div class="section"><h2>🎙️ Movement & microphone</h2><div class="micbox" style="margin-top:12px"><div class="row" style="margin:0"><div><strong>Microphone voice detection</strong><div class="muted" id="micStatus">Not connected</div></div><button class="primary small" id="micButton">Enable mic</button></div><div class="meter"><i id="meterFill"></i></div><div class="note">With a compatible VRM model, microphone audio can drive its mouth-open expression. A flat picture only shows the voice meter.</div></div>
 <div class="row"><label>Natural blinking</label><span class="status" id="blinkStatus"><i class="dot"></i> Waiting for rigged 3D model</span></div>
-<div class="row"><label>Subtle chest breathing</label><span class="status"><i class="dot"></i> Rig needed</span></div><div class="row"><label>Arms and hands</label><span class="status"><i class="dot"></i> Full upper-body avatar artwork + rig needed</span></div><div class="row"><label>Disbelief gesture</label><span class="status"><i class="dot"></i> Hand to face + head shake · pending</span></div>
+<div class="row"><label>Subtle chest breathing</label><span class="status" id="breathingStatus"><i class="dot"></i> Waiting for rigged 3D model</span></div><div class="row"><label>Arms and hands</label><span class="status"><i class="dot"></i> Full upper-body avatar artwork + rig needed</span></div><div class="row"><label>Disbelief gesture</label><span class="status"><i class="dot"></i> Hand to face + head shake · pending</span></div>
 <div class="row"><label for="sensitivity">Voice sensitivity</label><input id="sensitivity" type="range" min="1" max="100" value="35"></div></div>
 <div class="section"><h2>🖥️ OBS setup</h2><p class="muted">Once this site is published, add its website address in OBS as a Browser Source. We’ll add a clean transparent avatar-only view for streaming.</p><button class="blue small" id="copyUrl">Copy OBS page address</button><div class="note" id="copyStatus">OBS-only mode is a preview layout. Load a rigged VRM model to use its blink and mouth expressions.</div></div>
 <div class="notice">3D avatar mode uses a rigged VRM model. Compatible models can blink naturally, respond to selected expressions, and use microphone voice detection for mouth movement. The original photo remains available as a still portrait.</div>
@@ -73,7 +73,7 @@ const stage=document.getElementById('stage');
 const modelStatus=document.getElementById('modelStatus');
 const blinkStatus=document.getElementById('blinkStatus');
 const avatarStatus=document.getElementById('avatarStatus');
-let renderer,scene,camera,activeVrm=null,modelRoot=null,lastBlink=0,blinkStart=0,blinkTimer=3.2,blinkValue=0,voiceAmount=0;
+let renderer,scene,camera,activeVrm=null,modelRoot=null,breathBone=null,breathBaseX=0,lastBlink=0,blinkStart=0,blinkTimer=3.2,blinkValue=0,voiceAmount=0;
 const clock=new THREE.Clock();
 function setStatus(message){modelStatus.textContent=message;}
 function makeRenderer(){
@@ -93,6 +93,7 @@ function makeRenderer(){
     const dt=Math.min(clock.getDelta(),.05);
     if(activeVrm){
       activeVrm.update(dt);
+      if(breathBone){breathBone.rotation.x=breathBaseX+Math.sin(clock.elapsedTime*1.35)*0.012;}
       blinkTimer-=dt;
       if(blinkTimer<=0){blinkStart=clock.elapsedTime;blinkTimer=3.0+Math.random()*2.2;}
       const t=clock.elapsedTime-blinkStart;
@@ -129,6 +130,8 @@ input3d.addEventListener('change',async()=>{
     const gltf=await loader.loadAsync(url);
     if(modelRoot)scene.remove(modelRoot);
     activeVrm=gltf.userData.vrm||null;
+    breathBone=null;breathBaseX=0;
+    if(activeVrm?.humanoid){breathBone=activeVrm.humanoid.getNormalizedBoneNode('chest')||activeVrm.humanoid.getNormalizedBoneNode('upperChest')||activeVrm.humanoid.getNormalizedBoneNode('spine');if(breathBone)breathBaseX=breathBone.rotation.x;}
     modelRoot=activeVrm?activeVrm.scene:gltf.scene;
     if(activeVrm)VRMUtils.removeUnnecessaryVertices(gltf.scene);
     const box=new THREE.Box3().setFromObject(modelRoot);
@@ -145,6 +148,7 @@ input3d.addEventListener('change',async()=>{
     if(activeVrm?.expressionManager){
       setStatus('VRM rig detected. Automatic blinking is enabled; microphone level drives the “aa” mouth expression. Expression buttons control supported VRM moods.');
       blinkStatus.innerHTML='<i class="dot" style="background:#61d69a"></i> Automatic blinking enabled';
+      document.getElementById('breathingStatus').innerHTML=breathBone?'<i class="dot" style="background:#61d69a"></i> Subtle chest breathing enabled':'<i class="dot"></i> No chest/spine bone found';
     }else{
       setStatus('3D model loaded, but no VRM facial expression rig was detected. It can be viewed, but blink/lip-sync controls need a rigged VRM with expressions.');
       blinkStatus.innerHTML='<i class="dot"></i> Facial rig not detected';
