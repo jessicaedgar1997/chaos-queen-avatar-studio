@@ -60,7 +60,7 @@ async function loadHairEngine(){
  hairModelPromise=(async()=>{
   const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
   const files=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-  hairSegmenter=await vision.ImageSegmenter.createFromOptions(files,{baseOptions:{modelAssetPath:'https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Hair/resolve/main/hair_segmenter.tflite',delegate:'CPU'},runningMode:'IMAGE',outputCategoryMask:false,outputConfidenceMasks:true});
+  hairSegmenter=await vision.ImageSegmenter.createFromOptions(files,{baseOptions:{modelAssetPath:'https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Hair/resolve/main/hair_segmenter.tflite',delegate:'CPU'},runningMode:'IMAGE',outputCategoryMask:true,outputConfidenceMasks:false});
   return hairSegmenter;
  })();
  try{return await hairModelPromise}catch(e){hairModelPromise=null;throw e}
@@ -71,7 +71,7 @@ function renderHair(){
  const w=img.naturalWidth,h=img.naturalHeight;hairCanvas.width=w;hairCanvas.height=h;
  const pixels=new ImageData(w,h),src=document.createElement('canvas');src.width=w;src.height=h;const sx=src.getContext('2d',{willReadFrequently:true});sx.drawImage(img,0,0,w,h);const original=sx.getImageData(0,0,w,h).data;
  const color=hexRgb(hairColor.value),amount=Number(hairAmount.value)/100,mask=hairMask.data,mw=hairMask.width,mh=hairMask.height;
- for(let y=0;y<h;y++){const my=Math.min(mh-1,Math.floor(y*mh/h));for(let x=0;x<w;x++){const mx=Math.min(mw-1,Math.floor(x*mw/w)),i=(y*w+x)*4,mi=my*mw+mx;const confidence=mask[mi]||0,alpha=Math.max(0,Math.min(1,confidence*amount*.88));pixels.data[i]=original[i]*(1-alpha)+color.r*alpha;pixels.data[i+1]=original[i+1]*(1-alpha)+color.g*alpha;pixels.data[i+2]=original[i+2]*(1-alpha)+color.b*alpha;pixels.data[i+3]=255;}}
+ for(let y=0;y<h;y++){const my=Math.min(mh-1,Math.floor(y*mh/h));for(let x=0;x<w;x++){const mx=Math.min(mw-1,Math.floor(x*mw/w)),i=(y*w+x)*4,mi=my*mw+mx;const isHair=mask[mi]===1,alpha=isHair?amount*.88:0;pixels.data[i]=original[i]*(1-alpha)+color.r*alpha;pixels.data[i+1]=original[i+1]*(1-alpha)+color.g*alpha;pixels.data[i+2]=original[i+2]*(1-alpha)+color.b*alpha;pixels.data[i+3]=255;}}
  hairCtx.putImageData(pixels,0,0);
 }
 async function detectHair(){
@@ -80,9 +80,9 @@ async function detectHair(){
  try{
   const engine=await loadHairEngine();
   engine.segment(img,result=>{
-   const mask=result.confidenceMasks&&result.confidenceMasks[1];
-   if(!mask){hairStatus.textContent='Hair detection did not return a mask for this photo.';return;}
-   hairMask={data:mask.getAsFloat32Array(),width:mask.width,height:mask.height};
+   const mask=result.categoryMask;
+   if(!mask){hairStatus.textContent='Hair detection did not return a category mask for this photo.';return;}
+   hairMask={data:mask.getAsUint8Array(),width:mask.width,height:mask.height};
    renderHair();hairStatus.textContent='Hair detected automatically. Pick any color — it updates instantly.';
   });
  }catch(e){console.error(e);hairStatus.textContent='Automatic hair detection could not load. Check your internet connection and refresh the page.';}
