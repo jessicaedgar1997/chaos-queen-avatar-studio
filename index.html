@@ -170,7 +170,7 @@ const wrap=document.getElementById('portraitWrap');
 const blink=document.getElementById('blinkStatus');
 const breathing=document.getElementById('breathingStatus');
 const ctx=canvas.getContext('2d');
-let landmarker=null,points=null,voice=0,blinkPhase=0,blinkAt=0,rafId=0,ready=false,lastImage=null;
+let landmarker=null,points=null,voice=0,blinkAt=0,rafId=0,ready=false;
 const eyeSets=[[33,160,158,133,153,144],[362,385,387,263,373,380]];
 function sampleSkin(x,y){
  const sx=Math.max(0,Math.min(canvas.width-1,Math.round(x)));
@@ -181,9 +181,9 @@ function sampleSkin(x,y){
 function draw(){
  if(!ready||!photo.complete||!photo.naturalWidth)return;
  const now=performance.now();
- if(now>blinkAt){blinkPhase=1;blinkAt=now+3200+Math.random()*2300;}
- const closing=blinkPhase?Math.min(1,(now-(blinkAt-320))/85):0;
- if(blinkPhase&&now>=blinkAt-235)blinkPhase=0;
+ if(now>=blinkAt)blinkAt=now+3200+Math.random()*2300;
+ const blinkTime=now-(blinkAt-160);
+ const closing=blinkTime>=0&&blinkTime<180?Math.sin(Math.PI*blinkTime/180):0;
  ctx.clearRect(0,0,canvas.width,canvas.height);
  ctx.drawImage(photo,0,0,canvas.width,canvas.height);
  if(points){
