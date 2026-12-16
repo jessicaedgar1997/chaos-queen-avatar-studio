@@ -98,14 +98,15 @@ function draw(){
     // Expand the tracked eye aperture so the iris, whites and lash line all disappear together.
     const clampY=v=>Math.max(0,Math.min(canvas.height-1,Math.round(v)));
     const clampX=v=>Math.max(0,Math.min(canvas.width-1,Math.round(v)));
-    const padX=eyeW*.13, padY=eyeH*.72;
-    const upper=ctx.getImageData(clampX(cx),clampY(top-padY*1.25),1,1).data;
-    const lower=ctx.getImageData(clampX(cx),clampY(bottom+padY*1.25),1,1).data;
-    const lid=ctx.createLinearGradient(cx,top-padY,cx,bottom+padY);
+    // Include the original upper lash strip in the moving lid mask.
+    const padX=eyeW*.16, padY=eyeH*1.35, lowerPad=eyeH*.62;
+    const upper=ctx.getImageData(clampX(cx),clampY(top-padY*1.08),1,1).data;
+    const lower=ctx.getImageData(clampX(cx),clampY(bottom+lowerPad*1.15),1,1).data;
+    const lid=ctx.createLinearGradient(cx,top-padY,cx,bottom+lowerPad);
     lid.addColorStop(0,'rgb('+upper[0]+','+upper[1]+','+upper[2]+')');
     lid.addColorStop(1,'rgb('+lower[0]+','+lower[1]+','+lower[2]+')');
     const lx=left-padX, rx=right+padX;
-    const upperY=top-padY, lowerY=bottom+padY;
+    const upperY=top-padY, lowerY=bottom+lowerPad;
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(lx,cy);
@@ -126,6 +127,22 @@ function draw(){
     ctx.lineWidth=Math.max(1.2,canvas.width*.0018);
     ctx.lineCap='round';
     ctx.stroke();
+    // Re-draw a small lash fringe attached to the closing lid so the lashes move with it.
+    ctx.globalAlpha=Math.min(.9,closing*.9);
+    const lashCount=7;
+    for(let k=0;k<lashCount;k++){
+      const t=(k+.5)/lashCount;
+      const bx=lx+(rx-lx)*t;
+      const by=cy+eyeH*.1*Math.sin(Math.PI*t);
+      const tilt=(t-.5)*eyeH*.34;
+      ctx.beginPath();
+      ctx.moveTo(bx,by);
+      ctx.quadraticCurveTo(bx+tilt*.35,by-eyeH*.11,bx+tilt,by-eyeH*.22);
+      ctx.strokeStyle='rgba(35,24,30,.82)';
+      ctx.lineWidth=Math.max(1,canvas.width*.00125);
+      ctx.lineCap='round';
+      ctx.stroke();
+    }
     ctx.restore();
    }
   }  if(voice>.08){
