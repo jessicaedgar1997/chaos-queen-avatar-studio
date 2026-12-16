@@ -25,7 +25,7 @@ main{max-width:1200px;margin:28px auto;padding:0 18px 50px;display:grid;grid-tem
 <aside class="panel">
 <div class="section"><div class="panelhead"><h2>✨ Expressions</h2><span class="muted">Choose a mood</span></div><div class="choices" id="emotions">
 <button class="emotion active" data-mood="Normal">😐<br>Normal</button><button class="emotion" data-mood="Happy">😊<br>Happy</button><button class="emotion" data-mood="Sad">🥺<br>Sad</button><button class="emotion" data-mood="Excited">🤩<br>Excited</button><button class="emotion" data-mood="Mad">😠<br>Mad</button><button class="emotion" data-mood="Extremely Mad">🤬<br>Extremely mad</button><button class="emotion" data-mood="Disbelief">🤦‍♀️<br>Disbelief</button></div>
-<div class="notice" id="expressionHelp">Choose a mood to change your portrait. The available moods are approximations; hand gestures are not supported by this photo-animation engine.</div></div>
+<div class="notice" id="expressionHelp">Choose a mood to select it. Automatic photo animation is paused because it caused unwanted eye and expression movements. A controllable facial rig is needed for expressions to change only when you click.</div></div>
 <div class="section"><h2>🎙️ Movement & microphone</h2><div class="micbox" style="margin-top:12px"><div class="row" style="margin:0"><div><strong>Microphone voice detection</strong><div class="muted" id="micStatus">Not connected</div></div><button class="primary small" id="micButton">Enable mic</button></div><div class="meter"><i id="meterFill"></i></div><div class="note">This tests your microphone and shows when your voice is detected. It does not animate the photo yet.</div></div>
 <div class="row"><label>Natural blinking</label><span class="status"><i class="dot"></i> Engine needed</span></div>
 <div class="row"><label>Subtle chest breathing</label><span class="status"><i class="dot"></i> Rig needed</span></div><div class="row"><label>Arms and hands</label><span class="status"><i class="dot"></i> Full upper-body avatar artwork + rig needed</span></div><div class="row"><label>Disbelief gesture</label><span class="status"><i class="dot"></i> Hand to face + head shake · pending</span></div>
@@ -33,54 +33,21 @@ main{max-width:1200px;margin:28px auto;padding:0 18px 50px;display:grid;grid-tem
 <div class="section"><h2>🖥️ OBS setup</h2><p class="muted">Once this site is published, add its website address in OBS as a Browser Source. We’ll add a clean transparent avatar-only view for streaming.</p><button class="blue small" id="copyUrl">Copy OBS page address</button><div class="note" id="copyStatus">OBS-only mode is available as a preview layout; live animation comes after engine integration.</div></div>
 <div class="notice">Next build stage: connect a real-time portrait animation engine, then test mouth movement, blinking and idle breathing on your desktop PC.</div>
 </aside></main><div class="foot">Chaos Queen Avatar Studio · Independent project · Not connected to SlotBuddy or Daniel’s website</div>
-<script defer data-auto="false" src="https://cdn.jsdelivr.net/gh/wireface/wireface-images@a2c57605498826cc06dc8a2c49b365c592a5ae72/dist/wireface-images.js"></script>
 <script>
 const input=document.getElementById('photoInput'),img=document.getElementById('portrait'),empty=document.getElementById('empty'),status=document.getElementById('avatarStatus');let photoUrl=null,stream=null,raf=null,audioCtx=null,analyser=null;
-function showPhoto(url){if(photoUrl&&photoUrl.startsWith('blob:'))URL.revokeObjectURL(photoUrl);photoUrl=url;img.onload=()=>{if(window.cqExpressionGallery)window.cqExpressionGallery.refresh({retry:true});};img.src=url;img.style.display='block';document.getElementById('portraitWrap').style.display='block';empty.style.display='none';status.textContent='Photo loaded · preparing expressions';}
+function showPhoto(url){if(photoUrl&&photoUrl.startsWith('blob:'))URL.revokeObjectURL(photoUrl);photoUrl=url;img.onload=()=>{if(window.cqExpressionGallery)window.cqExpressionGallery.refresh({retry:true});};img.src=url;img.style.display='block';document.getElementById('portraitWrap').style.display='block';empty.style.display='none';status.textContent='Photo loaded';}
 input.addEventListener('change',()=>{const f=input.files&&input.files[0];if(!f)return;if(!f.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{try{localStorage.setItem('cq-avatar-photo',r.result);showPhoto(r.result)}catch(e){showPhoto(URL.createObjectURL(f));status.textContent='Photo loaded for this session';}};r.readAsDataURL(f);});
 document.getElementById('removePhoto').onclick=()=>{localStorage.removeItem('cq-avatar-photo');if(photoUrl&&photoUrl.startsWith('blob:'))URL.revokeObjectURL(photoUrl);photoUrl=null;img.removeAttribute('src');img.style.display='none';document.getElementById('portraitWrap').style.display='none';empty.style.display='block';status.textContent='Waiting for your photo';input.value='';};
 try{const saved=localStorage.getItem('cq-avatar-photo');if(saved)showPhoto(saved)}catch(e){}
-const cqMoodMap={'Normal':'neutral','Happy':'happy','Sad':'thoughtful','Excited':'cheeky','Mad':'grumpy','Extremely Mad':'grumpy','Disbelief':'curious'};
-let cqSelectedMood='Normal',cqExpressionGallery=null,cqExpressionStarted=false;
+const cqMoodMap={'Normal':'neutral','Happy':'happy','Sad':'sad','Excited':'excited','Mad':'frustrated','Extremely Mad':'afraid','Disbelief':'surprised'};
+let cqSelectedMood='Normal';
 function chooseMood(button){
   cqSelectedMood=button.dataset.mood;
   document.querySelectorAll('.emotion').forEach(x=>x.classList.toggle('active',x===button));
-  if(cqExpressionGallery){
-    cqExpressionGallery.setOptions({mood:cqMoodMap[cqSelectedMood]||'neutral',intensity:0.48,eyeTracking:false,eyeMovement:false,hoverExpressions:false});
-    status.textContent='Mood selected: '+cqSelectedMood;
-  }else{
-    status.textContent=photoUrl?'Loading expression engine…':'Upload your photo first';
-  }
+  status.textContent=photoUrl?'Selected mood: '+cqSelectedMood+' · facial rig not connected':'Upload your photo first';
 }
 document.querySelectorAll('.emotion').forEach(b=>b.addEventListener('click',()=>chooseMood(b)));
-function startExpressionEngine(){
-  if(cqExpressionStarted||!img.complete||!img.naturalWidth)return;
-  cqExpressionStarted=true;
-  try{
-    if(!window.WirefaceImages||typeof window.WirefaceImages.animateImages!=='function')throw new Error('Animation library did not load');
-    cqExpressionGallery=window.WirefaceImages.animateImages({
-      selector:'#portrait',
-      mood:cqMoodMap[cqSelectedMood],
-      intensity:0.48,
-      eyeTracking:false,
-      eyeMovement:false,
-      hoverExpressions:false,
-      minSize:32,
-      observe:true,
-      onReady:({faces}={})=>{status.textContent='Expressions active · '+cqSelectedMood+' · gentle movement'+(faces?' · '+faces+' face(s)':'');},
-      onSkip:({reason}={})=>{status.textContent='Photo not detected: '+(reason||'face could not be found');cqExpressionStarted=false;},
-      onError:({error}={})=>{status.textContent='Animation error: '+(error?.message||'refresh the page');cqExpressionStarted=false;}
-    });
-    status.textContent='Detecting face for expressions…';
-    cqExpressionGallery.refresh({retry:true});
-  }catch(e){
-    status.textContent='Expression engine unavailable: '+(e.message||'refresh the page');
-    cqExpressionStarted=false;
-  }
-}
-img.addEventListener('load',startExpressionEngine);
-document.addEventListener('DOMContentLoaded',()=>{if(img.complete&&img.naturalWidth)startExpressionEngine();});
-window.addEventListener('load',()=>{if(img.complete&&img.naturalWidth)startExpressionEngine();});
+
 try{localStorage.removeItem('cq-avatar-look')}catch(e){}
 document.getElementById('obsMode').onclick=()=>{document.getElementById('stage').classList.toggle('obs');document.querySelector('header').style.display=document.getElementById('stage').classList.contains('obs')?'none':'';document.querySelector('main').style.display=document.getElementById('stage').classList.contains('obs')?'block':'grid';document.querySelector('aside').style.display=document.getElementById('stage').classList.contains('obs')?'none':'';};
 document.getElementById('copyUrl').onclick=async()=>{const u=location.href.split('?')[0]+'?obs=1';try{await navigator.clipboard.writeText(u);document.getElementById('copyStatus').textContent='Copied: '+u}catch(e){document.getElementById('copyStatus').textContent=u}};
