@@ -86,42 +86,41 @@ function draw(){
  ctx.clearRect(0,0,canvas.width,canvas.height);
  ctx.drawImage(photo,0,0,canvas.width,canvas.height);
  if(points){
-  const skin=sampleSkin(points[10].x*canvas.width,Math.max(0,points[10].y*canvas.height+canvas.height*.025));
   if(closing>0){
    for(const ids of eyeSets){
     const p=ids.map(i=>points[i]);
-    // Cover the original open-eye pixels and lash line, then redraw a closed lid
-    // with lashes attached to the tracked eyelid so they move together.
     const X=q=>q.x*canvas.width, Y=q=>q.y*canvas.height;
-    const lift=canvas.height*.014;
+    const left=X(p[0]),right=X(p[3]);
+    const top=Math.min(Y(p[1]),Y(p[2]));
+    const bottom=Math.max(Y(p[4]),Y(p[5]));
+    const eyeW=Math.max(1,right-left),eyeH=Math.max(2,bottom-top);
+    const cx=(left+right)/2,cy=(top+bottom)/2;
+    // Sample nearby eyelid skin instead of using forehead color.
+    const sampleY=Math.max(0,top-eyeH*.8);
+    const sampleX=Math.max(0,Math.min(canvas.width-1,Math.round(cx)));
+    const sampleRow=ctx.getImageData(sampleX,Math.max(0,Math.min(canvas.height-1,Math.round(sampleY))),1,1).data;
+    const skin='rgb('+sampleRow[0]+','+sampleRow[1]+','+sampleRow[2]+')';
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(X(p[0]),Y(p[0])-lift);
-    ctx.quadraticCurveTo(X(p[1]),Y(p[1])-lift*1.25,X(p[2]),Y(p[2])-lift*1.25);
-    ctx.lineTo(X(p[3]),Y(p[3])-lift);
-    ctx.lineTo(X(p[4]),Y(p[4]));
-    ctx.lineTo(X(p[5]),Y(p[5]));
+    ctx.moveTo(left-eyeW*.035,cy);
+    ctx.quadraticCurveTo(cx,top-eyeH*.28,right+eyeW*.035,cy);
+    ctx.quadraticCurveTo(cx,bottom+eyeH*.16,left-eyeW*.035,cy);
     ctx.closePath();
-    ctx.fillStyle=skin;ctx.fill();
-    const a=p[0],b=p[3],midX=(X(a)+X(b))/2,midY=(Y(a)+Y(b))/2;
-    ctx.beginPath();ctx.moveTo(X(a),Y(a));
-    ctx.quadraticCurveTo(midX,midY+canvas.height*.006,X(b),Y(b));
-    ctx.strokeStyle='rgba(65,38,43,.88)';ctx.lineWidth=Math.max(1.2,canvas.width*.0022);ctx.lineCap='round';ctx.stroke();
-    // Fine individual lashes fan outward from the moving upper lid.
-    for(let k=0;k<5;k++){
-      const t=.12+k*.18;
-      const lx=X(a)+(X(b)-X(a))*t;
-      const ly=Y(a)+(Y(b)-Y(a))*t+Math.sin(Math.PI*t)*canvas.height*.006;
-      const direction=(t-.5)*-.55;
-      ctx.beginPath();ctx.moveTo(lx,ly);
-      ctx.quadraticCurveTo(lx+direction*canvas.width*.018,ly-canvas.height*.009,
-        lx+direction*canvas.width*.03,ly-canvas.height*.018);
-      ctx.strokeStyle='rgba(38,22,31,.95)';ctx.lineWidth=Math.max(1,canvas.width*.0018);ctx.stroke();
-    }
+    ctx.fillStyle=skin;
+    ctx.globalAlpha=Math.min(.98,closing*.98);
+    ctx.fill();
+    // A single soft curved lid line; avoid added fake lashes that distort the photo.
+    ctx.globalAlpha=Math.min(.88,closing*.88);
+    ctx.beginPath();
+    ctx.moveTo(left,cy);
+    ctx.quadraticCurveTo(cx,cy+eyeH*.12,right,cy);
+    ctx.strokeStyle='rgba(72,43,48,.78)';
+    ctx.lineWidth=Math.max(1,canvas.width*.0015);
+    ctx.lineCap='round';
+    ctx.stroke();
     ctx.restore();
    }
-  }
-  if(voice>.08){
+  }  if(voice>.08){
    const upper=points[13],lower=points[14],left=points[61],right=points[291];
    const cx=(left.x+right.x)*canvas.width/2,cy=(upper.y+lower.y)*canvas.height/2;
    const w=Math.max(2,Math.abs(right.x-left.x)*canvas.width*.42);
