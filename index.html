@@ -10,7 +10,7 @@
 header{padding:25px clamp(18px,4vw,54px);border-bottom:1px solid #ffffff18;display:flex;justify-content:space-between;align-items:center;gap:16px}h1{font-size:clamp(23px,4vw,34px);margin:0;letter-spacing:-.8px}h1 span{color:var(--pink)}.sub{color:var(--muted);margin:4px 0 0}.tag{border:1px solid #ff4fa366;color:#ff9ac9;padding:7px 12px;border-radius:30px;font-size:12px;white-space:nowrap}
 main{max-width:1200px;margin:28px auto;padding:0 18px 50px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:20px}.panel{background:#1b1727eF;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 18px 55px #0003}.preview{min-height:530px;display:flex;flex-direction:column}.panelhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}h2{font-size:17px;margin:0}.muted{color:var(--muted);font-size:13px}
 .stage{flex:1;min-height:390px;border-radius:14px;border:1px dashed #63536f;background:radial-gradient(ellipse,#292036,#100e18);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}.stage img{max-width:100%;max-height:460px;object-fit:contain;display:none}
-.portraitWrap{display:none;position:relative;max-width:100%;max-height:460px;line-height:0}.portraitWrap img{display:block;max-width:100%;max-height:460px;object-fit:contain}
+.portraitWrap{display:none;position:relative;max-width:100%;max-height:460px;line-height:0}.portraitWrap img{display:block;max-width:100%;max-height:460px;object-fit:contain;opacity:0}.portraitWrap #photoFaceCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 /* Gentle photo-mode breathing; subtle whole-portrait motion, not rigged chest deformation. */
 .portraitWrap.photo-breathing{animation:cqPhotoBreath 4.2s ease-in-out infinite;transform-origin:50% 78%}@keyframes cqPhotoBreath{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-1.5px) scale(1.006,1.009)}}
 @media(prefers-reduced-motion:reduce){.portraitWrap.photo-breathing{animation:none}}.stage.obs .portraitWrap,.stage.obs .portraitWrap img{max-height:100vh}.empty{text-align:center;color:var(--muted);padding:25px}.empty .emoji{font-size:48px;display:block;margin-bottom:12px}.stage.obs{border:0;background:transparent;min-height:100vh}.stage.obs img{max-height:100vh}.stage.obs .empty{display:none}
@@ -26,16 +26,16 @@ main{max-width:1200px;margin:28px auto;padding:0 18px 50px;display:grid;grid-tem
 <header><div><h1>👑 Chaos Queen <span>Avatar Studio</span></h1><p class="sub">Your photo. Your expressions. Your stream.</p></div><div class="tag">PRIVATE PHOTO PREVIEW · LOCAL TO THIS BROWSER</div></header>
 <main id="app">
 <section class="panel preview"><div class="panelhead"><h2>Avatar preview</h2><span class="status"><i class="dot"></i><span id="avatarStatus">Waiting for your photo</span></span></div>
-<div class="stage" id="stage"><canvas id="modelCanvas" aria-label="3D avatar preview" style="display:none"></canvas><div class="empty" id="empty"><span class="emoji">📸</span><strong>Your avatar will appear here</strong><div class="muted">Upload one photo to get started.</div></div><div class="portraitWrap" id="portraitWrap"><img id="portrait" alt="Your avatar preview"></div></div>
+<div class="stage" id="stage"><canvas id="modelCanvas" aria-label="3D avatar preview" style="display:none"></canvas><div class="empty" id="empty"><span class="emoji">📸</span><strong>Your avatar will appear here</strong><div class="muted">Upload one photo to get started.</div></div><div class="portraitWrap" id="portraitWrap"><img id="portrait" alt="Your avatar preview"><canvas id="photoFaceCanvas" aria-label="Animated photo face"></canvas></div></div>
 <div class="actions"><label class="upload primary" for="photoInput">＋ Upload / change photo</label><input id="photoInput" type="file" accept="image/*" hidden><label class="upload blue" for="modelInput">＋ Load actual 3D avatar</label><input id="modelInput" type="file" accept=".vrm,.glb,model/gltf-binary" hidden><button id="removePhoto" class="small">Remove photo</button><button id="obsMode" class="blue small">OBS preview mode</button></div>
 <div class="note">Your selected picture or 3D model is loaded locally in this browser; it is not uploaded to this website or GitHub.</div><div class="model-hint" id="modelStatus">3D model mode accepts rigged .VRM or .GLB files. A 3D-looking picture is still a flat image and cannot provide real 3D head movement by itself.</div>
 </section>
 <aside class="panel">
 <div class="section"><div class="panelhead"><h2>✨ Expressions</h2><span class="muted">Choose a mood</span></div><div class="choices" id="emotions">
 <button class="emotion active" data-mood="Normal">😐<br>Normal</button><button class="emotion" data-mood="Happy">😊<br>Happy</button><button class="emotion" data-mood="Sad">🥺<br>Sad</button><button class="emotion" data-mood="Excited">🤩<br>Excited</button><button class="emotion" data-mood="Mad">😠<br>Mad</button><button class="emotion" data-mood="Extremely Mad">🤬<br>Extremely mad</button><button class="emotion" data-mood="Disbelief">🤦‍♀️<br>Disbelief</button></div>
-<div class="notice" id="expressionHelp">Photo mode keeps the portrait still. For real 3D expressions, load a rigged VRM avatar with facial expression controls.</div></div>
-<div class="section"><h2>🎙️ Movement & microphone</h2><div class="micbox" style="margin-top:12px"><div class="row" style="margin:0"><div><strong>Microphone voice detection</strong><div class="muted" id="micStatus">Not connected</div></div><button class="primary small" id="micButton">Enable mic</button></div><div class="meter"><i id="meterFill"></i></div><div class="note">With a compatible VRM model, microphone audio can drive its mouth-open expression. A flat picture only shows the voice meter.</div></div>
-<div class="row"><label>Natural blinking</label><span class="status" id="blinkStatus"><i class="dot"></i> Waiting for rigged 3D model</span></div>
+<div class="notice" id="expressionHelp">Photo mode uses face landmarks for gentle blinking and microphone-driven mouth movement. Mood changes are available on rigged 3D avatars.</div></div>
+<div class="section"><h2>🎙️ Movement & microphone</h2><div class="micbox" style="margin-top:12px"><div class="row" style="margin:0"><div><strong>Microphone voice detection</strong><div class="muted" id="micStatus">Not connected</div></div><button class="primary small" id="micButton">Enable mic</button></div><div class="meter"><i id="meterFill"></i></div><div class="note">In photo mode, microphone audio gently animates the mouth area; a compatible VRM can use its own facial expressions.</div></div>
+<div class="row"><label>Natural blinking</label><span class="status" id="blinkStatus"><i class="dot"></i> Preparing photo face tracking</span></div>
 <div class="row"><label>Subtle chest breathing</label><span class="status" id="breathingStatus"><i class="dot"></i> Waiting for rigged 3D model</span></div><div class="row"><label>Arms and hands</label><span class="status"><i class="dot"></i> Full upper-body avatar artwork + rig needed</span></div><div class="row"><label>Disbelief gesture</label><span class="status"><i class="dot"></i> Hand to face + head shake · pending</span></div>
 <div class="row"><label for="sensitivity">Voice sensitivity</label><input id="sensitivity" type="range" min="1" max="100" value="35"></div></div>
 <div class="section"><h2>🖥️ OBS setup</h2><p class="muted">Once this site is published, add its website address in OBS as a Browser Source. We’ll add a clean transparent avatar-only view for streaming.</p><button class="blue small" id="copyUrl">Copy OBS page address</button><div class="note" id="copyStatus">OBS-only mode is a preview layout. Load a rigged VRM model to use its blink and mouth expressions.</div></div>
@@ -162,4 +162,74 @@ input3d.addEventListener('change',async()=>{
   }
 });
 </script>
-\n</body></html>
+\n<script type="module">
+import { FaceLandmarker, FilesetResolver } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
+const photo=document.getElementById('portrait');
+const canvas=document.getElementById('photoFaceCanvas');
+const wrap=document.getElementById('portraitWrap');
+const blink=document.getElementById('blinkStatus');
+const breathing=document.getElementById('breathingStatus');
+const ctx=canvas.getContext('2d');
+let landmarker=null,points=null,voice=0,blinkPhase=0,blinkAt=0,rafId=0,ready=false,lastImage=null;
+const eyeSets=[[33,160,158,133,153,144],[362,385,387,263,373,380]];
+function sampleSkin(x,y){
+ const sx=Math.max(0,Math.min(canvas.width-1,Math.round(x)));
+ const sy=Math.max(0,Math.min(canvas.height-1,Math.round(y)));
+ const d=ctx.getImageData(sx,sy,1,1).data;
+ return 'rgba('+d[0]+','+d[1]+','+d[2]+',0.96)';
+}
+function draw(){
+ if(!ready||!photo.complete||!photo.naturalWidth)return;
+ const now=performance.now();
+ if(now>blinkAt){blinkPhase=1;blinkAt=now+3200+Math.random()*2300;}
+ const closing=blinkPhase?Math.min(1,(now-(blinkAt-320))/85):0;
+ if(blinkPhase&&now>=blinkAt-235)blinkPhase=0;
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.drawImage(photo,0,0,canvas.width,canvas.height);
+ if(points){
+  const skin=sampleSkin(points[10].x*canvas.width,Math.max(0,points[10].y*canvas.height+canvas.height*.025));
+  if(closing>0){
+   for(const ids of eyeSets){
+    const p=ids.map(i=>points[i]);
+    ctx.save();ctx.beginPath();ctx.moveTo(p[0].x*canvas.width,p[0].y*canvas.height);
+    for(let i=1;i<p.length;i++)ctx.lineTo(p[i].x*canvas.width,p[i].y*canvas.height);
+    ctx.closePath();ctx.fillStyle=skin;ctx.fill();
+    const a=p[0],b=p[3];ctx.beginPath();ctx.moveTo(a.x*canvas.width,a.y*canvas.height);
+    ctx.quadraticCurveTo((a.x+b.x)*canvas.width/2,(a.y+b.y)*canvas.height/2+canvas.height*.006,b.x*canvas.width,b.y*canvas.height);
+    ctx.strokeStyle='rgba(65,38,43,.75)';ctx.lineWidth=Math.max(1,canvas.width*.0018);ctx.stroke();ctx.restore();
+   }
+  }
+  if(voice>.08){
+   const upper=points[13],lower=points[14],left=points[61],right=points[291];
+   const cx=(left.x+right.x)*canvas.width/2,cy=(upper.y+lower.y)*canvas.height/2;
+   const w=Math.max(2,Math.abs(right.x-left.x)*canvas.width*.42);
+   const h=Math.max(1,Math.abs(lower.y-upper.y)*canvas.height*.18+voice*canvas.height*.012);
+   ctx.save();ctx.globalAlpha=Math.min(.72,voice*.72);ctx.fillStyle='#32151d';
+   ctx.beginPath();ctx.ellipse(cx,cy,w,h,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+ }
+ rafId=requestAnimationFrame(draw);
+}
+async function setup(){
+ try{
+  const files=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  landmarker=await FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'CPU'},runningMode:'IMAGE',numFaces:1});
+  ready=true;blink.textContent='Photo eye blinking ready';blink.innerHTML='<i class="dot" style="background:#61d69a"></i> Photo eye blinking ready';
+  if(photo.complete&&photo.naturalWidth)refresh();
+ }catch(err){console.warn('Photo face animation unavailable',err);blink.innerHTML='<i class="dot"></i> Face tracking could not load';}
+}
+function refresh(){
+ if(!ready||!photo.complete||!photo.naturalWidth)return;
+ canvas.width=photo.naturalWidth;canvas.height=photo.naturalHeight;
+ try{const result=landmarker.detect(photo);points=result.faceLandmarks?.[0]||null;
+  if(points){blink.innerHTML='<i class="dot" style="background:#61d69a"></i> Photo eye blinking ready';}
+  else{blink.innerHTML='<i class="dot"></i> Could not locate face in photo';}
+  cancelAnimationFrame(rafId);blinkAt=performance.now()+1400;draw();
+ }catch(e){console.warn('Could not animate photo face',e);}
+}
+photo.addEventListener('load',refresh);
+window.addEventListener('cq-voice',e=>{voice=e.detail?.amount||0;});
+window.cqPhotoAnimator={refresh};
+setup();
+</script>
+</body></html>
