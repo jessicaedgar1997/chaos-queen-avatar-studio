@@ -90,12 +90,35 @@ function draw(){
   if(closing>0){
    for(const ids of eyeSets){
     const p=ids.map(i=>points[i]);
-    ctx.save();ctx.beginPath();ctx.moveTo(p[0].x*canvas.width,p[0].y*canvas.height);
-    for(let i=1;i<p.length;i++)ctx.lineTo(p[i].x*canvas.width,p[i].y*canvas.height);
-    ctx.closePath();ctx.fillStyle=skin;ctx.fill();
-    const a=p[0],b=p[3];ctx.beginPath();ctx.moveTo(a.x*canvas.width,a.y*canvas.height);
-    ctx.quadraticCurveTo((a.x+b.x)*canvas.width/2,(a.y+b.y)*canvas.height/2+canvas.height*.006,b.x*canvas.width,b.y*canvas.height);
-    ctx.strokeStyle='rgba(65,38,43,.75)';ctx.lineWidth=Math.max(1,canvas.width*.0018);ctx.stroke();ctx.restore();
+    // Cover the original open-eye pixels and lash line, then redraw a closed lid
+    // with lashes attached to the tracked eyelid so they move together.
+    const X=q=>q.x*canvas.width, Y=q=>q.y*canvas.height;
+    const lift=canvas.height*.014;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(X(p[0]),Y(p[0])-lift);
+    ctx.quadraticCurveTo(X(p[1]),Y(p[1])-lift*1.25,X(p[2]),Y(p[2])-lift*1.25);
+    ctx.lineTo(X(p[3]),Y(p[3])-lift);
+    ctx.lineTo(X(p[4]),Y(p[4]));
+    ctx.lineTo(X(p[5]),Y(p[5]));
+    ctx.closePath();
+    ctx.fillStyle=skin;ctx.fill();
+    const a=p[0],b=p[3],midX=(X(a)+X(b))/2,midY=(Y(a)+Y(b))/2;
+    ctx.beginPath();ctx.moveTo(X(a),Y(a));
+    ctx.quadraticCurveTo(midX,midY+canvas.height*.006,X(b),Y(b));
+    ctx.strokeStyle='rgba(65,38,43,.88)';ctx.lineWidth=Math.max(1.2,canvas.width*.0022);ctx.lineCap='round';ctx.stroke();
+    // Fine individual lashes fan outward from the moving upper lid.
+    for(let k=0;k<5;k++){
+      const t=.12+k*.18;
+      const lx=X(a)+(X(b)-X(a))*t;
+      const ly=Y(a)+(Y(b)-Y(a))*t+Math.sin(Math.PI*t)*canvas.height*.006;
+      const direction=(t-.5)*-.55;
+      ctx.beginPath();ctx.moveTo(lx,ly);
+      ctx.quadraticCurveTo(lx+direction*canvas.width*.018,ly-canvas.height*.009,
+        lx+direction*canvas.width*.03,ly-canvas.height*.018);
+      ctx.strokeStyle='rgba(38,22,31,.95)';ctx.lineWidth=Math.max(1,canvas.width*.0018);ctx.stroke();
+    }
+    ctx.restore();
    }
   }
   if(voice>.08){
