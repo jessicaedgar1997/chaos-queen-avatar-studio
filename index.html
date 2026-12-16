@@ -46,7 +46,7 @@ function chooseMood(button){
   cqSelectedMood=button.dataset.mood;
   document.querySelectorAll('.emotion').forEach(x=>x.classList.toggle('active',x===button));
   if(cqExpressionGallery){
-    cqExpressionGallery.setOptions({mood:cqMoodMap[cqSelectedMood]||'neutral',intensity:0.9});
+    cqExpressionGallery.setOptions({mood:cqMoodMap[cqSelectedMood]||'neutral',intensity:0.48,eyeTracking:false,eyeMovement:false,hoverExpressions:false});
     status.textContent='Mood selected: '+cqSelectedMood;
   }else{
     status.textContent=photoUrl?'Loading expression engine…':'Upload your photo first';
@@ -61,10 +61,13 @@ function startExpressionEngine(){
     cqExpressionGallery=window.WirefaceImages.animateImages({
       selector:'#portrait',
       mood:cqMoodMap[cqSelectedMood],
-      intensity:0.9,
+      intensity:0.48,
+      eyeTracking:false,
+      eyeMovement:false,
+      hoverExpressions:false,
       minSize:32,
       observe:true,
-      onReady:({faces}={})=>{status.textContent='Expressions active · '+cqSelectedMood+(faces?' · '+faces+' face(s)':'');},
+      onReady:({faces}={})=>{status.textContent='Expressions active · '+cqSelectedMood+' · gentle movement'+(faces?' · '+faces+' face(s)':'');},
       onSkip:({reason}={})=>{status.textContent='Photo not detected: '+(reason||'face could not be found');cqExpressionStarted=false;},
       onError:({error}={})=>{status.textContent='Animation error: '+(error?.message||'refresh the page');cqExpressionStarted=false;}
     });
