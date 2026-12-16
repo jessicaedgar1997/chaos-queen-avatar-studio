@@ -30,7 +30,7 @@ main{max-width:1200px;margin:28px auto;padding:0 18px 50px;display:grid;grid-tem
 <aside class="panel">
 <div class="section"><div class="panelhead"><h2>✨ Expressions</h2><span class="muted">Choose a mood</span></div><div class="choices" id="emotions">
 <button class="emotion active" data-mood="Normal">😐<br>Normal</button><button class="emotion" data-mood="Happy">😊<br>Happy</button><button class="emotion" data-mood="Sad">🥺<br>Sad</button><button class="emotion" data-mood="Excited">🤩<br>Excited</button><button class="emotion" data-mood="Mad">😠<br>Mad</button><button class="emotion" data-mood="Extremely Mad">🤬<br>Extremely mad</button><button class="emotion" data-mood="Disbelief">🤦‍♀️<br>Disbelief</button></div>
-<div class="notice" id="expressionHelp">Photo mode uses face tracking for blinking and microphone-driven mouth movement. Select a mood to mark the expression you want.</div></div>
+<div class="notice" id="expressionHelp">Click a mood to apply subtle 2D facial cues to your photo. Normal removes the cues; moods never change by themselves.</div></div>
 <div class="section"><h2>🎙️ Movement & microphone</h2><div class="micbox" style="margin-top:12px"><div class="row" style="margin:0"><div><strong>Microphone voice detection</strong><div class="muted" id="micStatus">Not connected</div></div><button class="primary small" id="micButton">Enable mic</button></div><div class="meter"><i id="meterFill"></i></div><div class="note">Microphone audio is used to animate the mouth area while you speak.</div></div>
 <div class="row"><label>Natural blinking</label><span class="status" id="blinkStatus"><i class="dot"></i> Preparing photo face tracking</span></div>
 <div class="row"><label>Gentle photo breathing</label><span class="status" id="breathingStatus"><i class="dot"></i> Waiting for photo</span></div><div class="row"><label>Arms and hands</label><span class="status"><i class="dot"></i> Full upper-body avatar artwork + rig needed</span></div><div class="row"><label>Disbelief gesture</label><span class="status"><i class="dot"></i> Hand to face + head shake · pending</span></div>
@@ -69,7 +69,8 @@ const wrap=document.getElementById('portraitWrap');
 const blink=document.getElementById('blinkStatus');
 const breathing=document.getElementById('breathingStatus');
 const ctx=canvas.getContext('2d');
-let landmarker=null,points=null,voice=0,blinkAt=0,rafId=0,ready=false;
+let landmarker=null,points=null,voice=0,blinkAt=0,rafId=0,ready=false,cqMood='Normal';
+window.addEventListener('cq-mood',e=>{cqMood=e.detail?.mood||'Normal';});
 const eyeSets=[[33,160,158,133,153,144],[362,385,387,263,373,380]];
 function sampleSkin(x,y){
  const sx=Math.max(0,Math.min(canvas.width-1,Math.round(x)));
@@ -162,7 +163,28 @@ function draw(){
     }
     ctx.restore();
    }
-  }  if(voice>.08){
+  }  // Subtle facial cues follow detected landmarks and change only after a mood click.
+  if(cqMood!=='Normal'){
+   const mood=cqMood;
+   const line=(a,b,curve,color,width)=>{ctx.beginPath();ctx.moveTo(a.x*canvas.width,a.y*canvas.height);ctx.quadraticCurveTo(curve.x*canvas.width,curve.y*canvas.height,b.x*canvas.width,b.y*canvas.height);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke();};
+   ctx.save();
+   const bl=points[70],bli=points[105],br=points[300],bri=points[334];
+   const shift=(mood==='Sad'||mood==='Disbelief')?-.009:(mood==='Mad'||mood==='Extremely Mad')?.009:(mood==='Excited')?-.004:0;
+   if(bl&&bli&&br&&bri){
+    line(bl,bli,{x:(bl.x+bli.x)/2,y:(bl.y+bli.y)/2+shift},'rgba(48,28,34,.52)',Math.max(1.2,canvas.width*.0018));
+    line(br,bri,{x:(br.x+bri.x)/2,y:(br.y+bri.y)/2+shift},'rgba(48,28,34,.52)',Math.max(1.2,canvas.width*.0018));
+   }
+   const ml=points[61],mr=points[291],mt=points[13],mb=points[14];
+   if(ml&&mr&&mt&&mb){
+    let curveY=(mt.y+mb.y)/2;
+    if(mood==='Happy'||mood==='Excited')curveY+=.012;
+    else if(mood==='Sad'||mood==='Disbelief')curveY-=.009;
+    else if(mood==='Mad'||mood==='Extremely Mad')curveY-=.003;
+    line(ml,mr,{x:(ml.x+mr.x)/2,y:curveY},'rgba(92,35,54,.68)',Math.max(1.3,canvas.width*.0022));
+   }
+   ctx.restore();
+  }
+  if(voice>.08){
    const upper=points[13],lower=points[14],left=points[61],right=points[291];
    const cx=(left.x+right.x)*canvas.width/2,cy=(upper.y+lower.y)*canvas.height/2;
    const w=Math.max(2,Math.abs(right.x-left.x)*canvas.width*.42);
