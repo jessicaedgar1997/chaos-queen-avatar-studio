@@ -95,37 +95,35 @@ function draw(){
     const bottom=Math.max(Y(p[4]),Y(p[5]));
     const eyeW=Math.max(1,right-left),eyeH=Math.max(2,bottom-top);
     const cx=(left+right)/2,cy=(top+bottom)/2;
-    // Cover only the actual eye opening, following the six tracked eyelid points.
-    // A soft two-sided colour blend avoids the obvious oval patch from the earlier version.
+    // Expand the tracked eye aperture so the iris, whites and lash line all disappear together.
     const clampY=v=>Math.max(0,Math.min(canvas.height-1,Math.round(v)));
     const clampX=v=>Math.max(0,Math.min(canvas.width-1,Math.round(v)));
-    const upper=ctx.getImageData(clampX(cx),clampY(top-eyeH*.65),1,1).data;
-    const lower=ctx.getImageData(clampX(cx),clampY(bottom+eyeH*.65),1,1).data;
-    const lid=ctx.createLinearGradient(cx,top-eyeH*.35,cx,bottom+eyeH*.35);
-    lid.addColorStop(0,'rgba('+upper[0]+','+upper[1]+','+upper[2]+',0.98)');
-    lid.addColorStop(1,'rgba('+lower[0]+','+lower[1]+','+lower[2]+',0.98)');
+    const padX=eyeW*.13, padY=eyeH*.72;
+    const upper=ctx.getImageData(clampX(cx),clampY(top-padY*1.25),1,1).data;
+    const lower=ctx.getImageData(clampX(cx),clampY(bottom+padY*1.25),1,1).data;
+    const lid=ctx.createLinearGradient(cx,top-padY,cx,bottom+padY);
+    lid.addColorStop(0,'rgb('+upper[0]+','+upper[1]+','+upper[2]+')');
+    lid.addColorStop(1,'rgb('+lower[0]+','+lower[1]+','+lower[2]+')');
+    const lx=left-padX, rx=right+padX;
+    const upperY=top-padY, lowerY=bottom+padY;
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(X(p[0]),Y(p[0]));
-    ctx.quadraticCurveTo(X(p[1]),Y(p[1]),X(p[1]),Y(p[1]));
-    ctx.lineTo(X(p[2]),Y(p[2]));
-    ctx.lineTo(X(p[3]),Y(p[3]));
-    ctx.lineTo(X(p[4]),Y(p[4]));
-    ctx.lineTo(X(p[5]),Y(p[5]));
+    ctx.moveTo(lx,cy);
+    ctx.quadraticCurveTo(cx,upperY,rx,cy);
+    ctx.quadraticCurveTo(cx,lowerY,lx,cy);
     ctx.closePath();
     ctx.fillStyle=lid;
     ctx.globalAlpha=Math.min(1,closing);
-    ctx.filter='blur('+Math.max(.5,canvas.width*.0008)+'px)';
+    ctx.filter='blur('+Math.max(1,canvas.width*.0015)+'px)';
     ctx.fill();
     ctx.filter='none';
-    // Follow the real upper eyelid contour for a restrained closed-eye line.
-    ctx.globalAlpha=Math.min(.72,closing*.72);
+    // Draw one closed lid line across the full eye width, not just the centre.
+    ctx.globalAlpha=Math.min(.82,closing*.82);
     ctx.beginPath();
-    ctx.moveTo(X(p[0]),Y(p[0]));
-    ctx.quadraticCurveTo(X(p[1]),Y(p[1]),X(p[2]),Y(p[2]));
-    ctx.quadraticCurveTo(X(p[3]),Y(p[3]),X(p[3]),Y(p[3]));
-    ctx.strokeStyle='rgba(76,48,49,.72)';
-    ctx.lineWidth=Math.max(1,canvas.width*.0011);
+    ctx.moveTo(lx,cy);
+    ctx.quadraticCurveTo(cx,cy+eyeH*.1,rx,cy);
+    ctx.strokeStyle='rgba(76,48,49,.78)';
+    ctx.lineWidth=Math.max(1.2,canvas.width*.0018);
     ctx.lineCap='round';
     ctx.stroke();
     ctx.restore();
